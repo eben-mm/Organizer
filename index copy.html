@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MudaHub - Ultimate Organizer</title>
+    <style>
+        :root {
+            /* Default Theme Variables */
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+            --danger: #ef4444;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            background: var(--surface); padding: 10px 15px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+            z-index: 20;
+        }
+        h1 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+        
+        /* Date Picker UI */
+        .date-display-wrapper {
+            display: flex; flex-direction: column; align-items: flex-end; cursor: pointer;
+            padding: 5px; border-radius: 6px; transition: background 0.2s;
+        }
+        .date-display-wrapper:hover { background: #f1f5f9; }
+        .date-display { 
+            font-size: 0.8rem; color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 2px;
+        }
+        .date-subtext { font-size: 0.65rem; color: var(--text-muted); }
+
+        /* Notification Bell */
+        .notification-bell {
+            font-size: 1.4rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            margin-left: 10px;
+        }
+        .notification-bell.has-alert {
+            color: var(--danger);
+            animation: shake 2s infinite;
+        }
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(15deg); }
+            50% { transform: rotate(0deg); }
+            75% { transform: rotate(-15deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* --- Main Layout --- */
+        main {
+            flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 90px;
+            max-width: 800px; margin: 0 auto; width: 100%;
+        }
+
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Buttons & Inputs --- */
+        button {
+            cursor: pointer; border: none; font-family: inherit; padding: 10px 16px;
+            border-radius: 8px; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.9rem;
+        }
+        button:active { opacity: 0.7; transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; white-space: nowrap; flex-shrink: 0;}
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-icon { padding: 8px; border-radius: 8px; background: #e2e8f0; color: var(--text-main); width: 38px; height: 38px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;}
+        .btn-sm { padding: 4px 8px; font-size: 0.8rem; }
+
+        input, select, textarea {
+            width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+            font-family: inherit; margin-bottom: 0; font-size: 0.95rem; height: 44px; /* Fixed height for touch targets */
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+        
+        /* --- 1. TASKS (Improved Layout) --- */
+        .task-wrapper { background: var(--surface); padding: 15px; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 15px; }
+        
+        .task-input-row { 
+            display: flex; gap: 8px; flex-wrap: wrap; align-items: center; 
+        }
+        /* Flex grow ensures input takes available space but respects wrap */
+        .task-input-row input { flex: 1 1 150px; min-width: 140px; margin-bottom: 8px;} 
+        .task-input-row select { flex: 0 1 110px; margin-bottom: 8px; }
+        
+        /* Container for the boxes */
+        .task-list { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
+        
+        /* The Box Itself */
+        .category-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Category Header inside Box */
+        .category-header {
+            background: #f8fafc;
+            padding: 10px 15px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-count-badge {
+            background: #e2e8f0;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        /* Task Item inside Box */
+        .task-item {
+            background: #fff; 
+            padding: 12px 15px;
+            border-bottom: 1px solid #f1f5f9; 
+            display: flex; align-items: center; gap: 12px;
+            transition: background 0.2s;
+        }
+        .task-item:last-child { border-bottom: none; } 
+        .task-item:active { background-color: #f8fafc; }
+        .task-item.done { background: #f8fafc; opacity: 0.8; }
+        .task-item.done .task-text { text-decoration: line-through; color: var(--text-muted); }
+        
+        .task-check { 
+            width: 24px; height: 24px; border: 2px solid var(--primary); border-radius: 6px; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; 
+            flex-shrink: 0; transition: all 0.2s;
+        }
+        .task-check.checked { background: var(--primary); border-color: var(--primary); }
+        .task-check::after { content: '✓'; color: white; font-size: 14px; display: none; }
+        .task-check.checked::after { display: block; }
+        
+        .task-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .task-text { font-weight: 500; word-break: break-word; font-size: 1rem; }
+        .task-actions { display: flex; gap: 4px; flex-shrink: 0; }
+        .migrated-tag { background: #fff7ed; color: #c2410c; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; margin-left: auto; white-space: nowrap;}
+
+        /* --- 2. NOTES --- */
+        .notes-dashboard { display: flex; flex-direction: column; gap: 10px; }
+        .note-card {
+            background: var(--surface); padding: 15px; border-radius: var(--radius);
+            border: 1px solid var(--border); cursor: pointer; position: relative;
+        }
+        .note-card:active { background: #f8fafc; }
+        .note-card h3 { margin: 0 0 5px 0; font-size: 1rem; pointer-events: none; }
+        .note-card p { margin: 0; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+        .note-delete-btn { position: absolute; top: 10px; right: 10px; color: var(--text-muted); }
+        
+        .notes-editor { display: none; flex-direction: column; height: 100%; }
+        .notes-editor.active { display: flex; }
+        
+        .toolbar {
+            display: flex; gap: 5px; flex-wrap: wrap; padding: 8px; background: var(--surface);
+            border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px;
+        }
+        .toolbar select { width: auto; padding: 4px 8px; font-size: 0.8rem; margin: 0; height: auto;}
+        .toolbar button { padding: 4px 8px; font-size: 0.9rem; margin: 0; background: #f1f5f9; color: var(--text-main); height: auto;}
+
+        #noteEditor {
+            flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 15px;
+            background: white; overflow-y: auto; min-height: 300px; line-height: 1.6;
+        }
+        .editor-header { display: flex; gap: 10px; margin-bottom: 10px; }
+        .back-btn { margin-bottom: 10px; }
+
+        /* --- 3. MUSIC --- */
+        .setlist-card {
+            background: var(--surface); border-radius: var(--radius); margin-bottom: 15px;
+            border: 1px solid var(--border); overflow: hidden; border-left: 8px solid #ccc; 
+            transition: all 0.2s;
+        }
+        
+        .setlist-header {
+            padding: 15px; background: #fff; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+            user-select: none;
+        }
+        .setlist-header:hover { background: #f8fafc; }
+        
+        .setlist-title-container {
+            flex: 1; display: flex; align-items: center; gap: 8px;
+        }
+        .setlist-title { 
+            font-weight: bold; 
+            font-size: 1.1rem;
+        }
+        .edit-setlist-icon {
+            cursor: pointer; opacity: 0.5; font-size: 1rem;
+        }
+        .edit-setlist-icon:hover { opacity: 1; }
+
+        .song-list-container {
+            display: none; background: #fcfcfc; border-top: 1px solid var(--border);
+        }
+        .setlist-card.open .song-list-container { display: block; }
+        .setlist-card.open .chevron { transform: rotate(180deg); }
+
+        .song-item {
+            padding: 12px 15px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between;
+        }
+        .song-item:last-child { border-bottom: none; }
+        .song-left { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+        .song-left:hover .song-title-text { color: var(--primary); }
+        
+        .song-title-text {
+            font-weight: 500; border-bottom: 1px solid transparent;
+        }
+        .song-title-text:focus {
+            border-bottom: 1px solid var(--primary);
+            background: #f0f9ff;
+            outline: none;
+        }
+
+        .song-controls { display: flex; gap: 5px; }
+        .song-controls button { padding: 4px; width: 28px; height: 28px; }
+
+        .song-list-controls { padding: 10px; display: flex; gap: 10px; background: #f8fafc; }
+        
+        .chevron { transition: transform 0.3s; }
+
+        /* Full Screen Lyrics Modal */
+        #lyricsModal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 1000; display: none; flex-direction: column;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .lyrics-header {
+            padding: 15px; border-bottom: 1px solid var(--border); display: flex;
+            justify-content: space-between; align-items: center; background: #f8fafc;
+        }
+        .lyrics-title { font-weight: 800; font-size: 1.2rem; color: var(--primary); text-align: center; flex: 1; }
+        
+        .lyrics-body {
+            flex: 1; padding: 20px; overflow-y: auto; font-size: 1.3rem;
+            line-height: 2; text-align: center; white-space: pre-wrap;
+            background: #fff; position: relative;
+        }
+        .lyrics-controls {
+            position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1001;
+        }
+
+        /* --- 4. EVENTS --- */
+        .event-item {
+            background: var(--surface); border-radius: var(--radius); margin-bottom: 10px;
+            box-shadow: var(--shadow); border-left: 4px solid var(--primary); overflow: hidden;
+        }
+        .event-header {
+            padding: 15px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+            background: #fff;
+        }
+        .event-main-info h3 { margin: 0; font-size: 1.1rem; }
+        .event-date { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+        
+        .event-details {
+            display: none; padding: 15px; background: #f8fafc; border-top: 1px solid var(--border);
+        }
+        .event-item.open .event-details { display: block; }
+        .event-item.open .chevron-small { transform: rotate(180deg); }
+
+        /* --- 5. SETTINGS --- */
+        .setting-group { background: var(--surface); padding: 15px; border-radius: var(--radius); margin-bottom: 15px; }
+        .color-picker-wrapper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; padding-bottom: 5px; }
+        .theme-circle { width: 35px; height: 35px; border-radius: 50%; cursor: pointer; border: 2px solid white; box-shadow: 0 0 0 1px #ccc; transition: transform 0.2s;}
+        .theme-circle:hover { transform: scale(1.1); }
+
+        /* --- Bottom Nav --- */
+        nav.bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: var(--surface);
+            border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+            padding: 8px 0; z-index: 50; padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); text-decoration: none; font-size: 0.7rem; background: none; border: none; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item svg { width: 24px; height: 24px; fill: currentColor; margin-bottom: 2px; }
+
+        /* --- Toast --- */
+        #toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; z-index: 2000; pointer-events: none; white-space: nowrap; max-width: 80%; text-align: center;}
+        #toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MudaHub</h1>
+        
+        <div style="display: flex; align-items: center;">
+            <!-- Date Picker Trigger -->
+            <div class="date-display-wrapper" onclick="openDatePicker()">
+                <div id="dateDisplay" class="date-display">Loading...</div>
+                <div class="date-subtext">Tap to change</div>
+            </div>
+            
+            <!-- Hidden Native Date Input -->
+            <input type="date" id="hiddenDateInput" style="position: absolute; opacity: 0; pointer-events: none;">
+
+            <!-- Notification Bell -->
+            <div id="notifBell" class="notification-bell" onclick="triggerUrgentReminder()" title="Click for Urgent Reminders">
+                🔔
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. TASKS -->
+        <section id="view-tasks" class="view-section active">
+            <div class="task-wrapper">
+                <div class="task-input-row">
+                    <input type="text" id="taskInput" placeholder="Enter activity..." autocomplete="off">
+                    <select id="taskCategorySelect">
+                        <!-- Categories injected via JS -->
+                    </select>
+                    <button class="btn-primary" onclick="addTask()" title="Add Task">Add</button>
+                    <button class="btn-icon" onclick="promptNewCategory()" title="Add Category">+</button>
+                </div>
+                
+                <div class="task-list" id="taskList"></div>
+            </div>
+        </section>
+
+        <!-- 2. NOTES -->
+        <section id="view-notes" class="view-section">
+            <div id="notesDashboard" class="notes-dashboard">
+                <button class="btn-primary" onclick="createNewNote()" style="justify-content: center;">
+                    <span>+ New Note</span>
+                </button>
+                <div id="notesList"></div>
+            </div>
+
+            <div id="notesEditor" class="notes-editor">
+                <button class="btn-outline back-btn" onclick="closeNote()">← Back to Notes</button>
+                <div class="editor-header">
+                    <input type="text" id="noteTitleInput" placeholder="Note Title..." style="font-weight:bold; font-size:1.1rem;">
+                </div>
+                
+                <div class="toolbar">
+                    <select onchange="formatDoc('fontName', this.value)">
+                        <option value="Segoe UI">Sans Serif</option>
+                        <option value="Times New Roman">Serif</option>
+                        <option value="Courier New">Monospace</option>
+                        <option value="Georgia">Georgia</option>
+                    </select>
+                    <button onclick="formatDoc('bold')" title="Bold"><b>B</b></button>
+                    <button onclick="formatDoc('italic')" title="Italic"><i>I</i></button>
+                    <button onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
+                    <button onclick="formatDoc('justifyLeft')" title="Left">L</button>
+                    <button onclick="formatDoc('justifyCenter')" title="Center">C</button>
+                    <button onclick="formatDoc('justifyRight')" title="Right">R</button>
+                    <select onchange="formatDoc('fontSize', this.value)">
+                        <option value="1">Small</option>
+                        <option value="3" selected>Normal</option>
+                        <option value="5">Large</option>
+                        <option value="7">Huge</option>
+                    </select>
+                </div>
+                <div id="noteEditorContent" contenteditable="true" placeholder="Type here..."></div>
+            </div>
+        </section>
+
+        <!-- 3. MUSIC SETLISTS -->
+        <section id="view-music" class="view-section">
+            <button class="btn-primary" onclick="addSetlist()" style="width:100%; justify-content:center; margin-bottom:15px;">+ New Setlist</button>
+            <div id="musicContainer"></div>
+        </section>
+
+        <!-- 4. EVENTS -->
+        <section id="view-events" class="view-section">
+            <div style="background: white; padding: 15px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
+                <input type="text" id="eventTitle" placeholder="Event Title">
+                <input type="date" id="eventDate">
+                <textarea id="eventDesc" rows="2" placeholder="Details..."></textarea>
+                <button class="btn-primary" style="width:100%" onclick="addEvent()">Add Event</button>
+            </div>
+            <div id="eventsList"></div>
+        </section>
+
+        <!-- 5. SETTINGS -->
+        <section id="view-settings" class="view-section">
+            <h2>Settings</h2>
+            <div class="setting-group">
+                <h3>Theme Color</h3>
+                <div class="color-picker-wrapper" id="themeOptions">
+                    <!-- Generated by JS -->
+                </div>
+            </div>
+            <div class="setting-group">
+                <h3>Font Style</h3>
+                <select id="fontSelect" onchange="changeFont(this.value)">
+                    <option value="'Segoe UI', sans-serif">Modern (Default)</option>
+                    <option value="'Times New Roman', serif">Classic</option>
+                    <option value="'Courier New', monospace">Typewriter</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <h3>Data Management</h3>
+                <p style="font-size:0.85rem; color:var(--text-muted);">Use this to save your data and open it on another device.</p>
+                <button class="btn-outline" style="width:100%; margin-bottom:10px;" onclick="exportData()">Download Backup</button>
+                <button class="btn-outline" style="width:100%;" onclick="document.getElementById('importFile').click()">Restore Backup</button>
+                <input type="file" id="importFile" style="display:none" onchange="importData(this)">
+                <br><br>
+                <button class="btn-danger" style="width:100%;" onclick="resetData()">Reset All Data</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Full Screen Lyrics Modal -->
+    <div id="lyricsModal">
+        <div class="lyrics-header">
+            <button class="btn-outline" onclick="closeLyrics()">✕ Close</button>
+            <div class="lyrics-title" id="lyricsTitleDisplay">Song Title</div>
+            <button class="btn-outline" onclick="saveLyricsFromModal()">Save</button>
+        </div>
+        <div class="lyrics-body">
+            <textarea id="lyricsTextarea" style="width:100%; height:100%; border:none; resize:none; font-family:inherit; font-size:inherit; line-height:inherit; text-align:center;" placeholder="Lyrics go here..."></textarea>
+        </div>
+        <div class="lyrics-controls">
+            <button class="btn-icon" onclick="scrollLyrics('top')">⬆</button>
+            <button class="btn-icon" onclick="scrollLyrics('bottom')">⬇</button>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('tasks', this)">
+            <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+            Tasks
+        </button>
+        <button class="nav-item" onclick="switchTab('notes', this)">
+            <svg viewBox="0 0 24 24"><path d="M14.06 9.02l.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29zm-3.6 3.19L3 17.25V21h3.75L17.81 9.94l-3.75-3.75z"/></svg>
+            Notes
+        </button>
+        <button class="nav-item" onclick="switchTab('music', this)">
+            <svg viewBox="0 0 24 24"><path d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3h-7z"/></svg>
+            Music
+        </button>
+        <button class="nav-item" onclick="switchTab('events', this)">
+            <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+            Events
+        </button>
+        <button class="nav-item" onclick="switchTab('settings', this)">
+            <svg viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.5.43l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12-.64l-2.11-1.65z"/></svg>
+            Settings
+        </button>
+    </nav>
+
+    <div id="toast">Message</div>
+
+    <script>
+        // --- STATE & INIT ---
+        const APP_KEY = 'mudahub_v5_final';
+        
+        let state = {
+            tasks: {}, 
+            categories: ['Work', 'Personal', 'To Call', 'General'],
+            notes: [], 
+            setlists: [], 
+            events: [], 
+            settings: { primaryColor: '#4f46e5', fontFamily: "'Segoe UI', sans-serif" },
+            lastLogin: new Date().toISOString().split('T')[0]
+        };
+
+        // Track the currently viewed date
+        let selectedDate = new Date().toISOString().split('T')[0];
+
+        const COLOR_PALETTE = [
+            '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981', '#06b6d4', 
+            '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#f43f5e', 
+            '#64748b', '#334155', '#0f172a', '#ec4899', '#14b8a6', '#fbbf24', 
+            '#a3e635', '#22d3ee', '#f472b6'
+        ];
+
+        const CAT_ORDER = ['Work', 'Personal', 'To Call', 'General'];
+
+        let currentNoteId = null;
+        let currentSongRef = null; 
+        let urgentEvent = null; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                loadData();
+                applyTheme();
+                checkDailyMigration();
+                renderCategories();
+                renderTasks();
+                renderNotesList();
+                renderMusic();
+                renderEvents();
+                setupDate();
+                setupThemePicker();
+                startReminderChecker();
+                
+                // Initialize hidden date picker with current date
+                const hiddenPicker = document.getElementById('hiddenDateInput');
+                hiddenPicker.value = selectedDate;
+                hiddenPicker.addEventListener('change', (e) => {
+                    if(e.target.value) {
+                        selectedDate = e.target.value;
+                        renderTasks();
+                        updateDateDisplayText();
+                    }
+                });
+            } catch (e) {
+                console.error("Initialization error:", e);
+            }
+        });
+
+        function loadData() {
+            const saved = localStorage.getItem(APP_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                } catch (e) {
+                    console.error("Data corrupted, resetting.");
+                    localStorage.removeItem(APP_KEY);
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(APP_KEY, JSON.stringify(state));
+        }
+
+        // --- DATE NAVIGATION ---
+        function updateDateDisplayText() {
+            const dateObj = new Date(selectedDate);
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            document.getElementById('dateDisplay').innerText = dateObj.toLocaleDateString('en-US', options);
+            
+            // Highlight if looking at past/future
+            const today = new Date().toISOString().split('T')[0];
+            const dateDisplayEl = document.getElementById('dateDisplay');
+            if(selectedDate !== today) {
+                dateDisplayEl.style.color = 'var(--danger)';
+            } else {
+                dateDisplayEl.style.color = 'var(--primary)';
+            }
+        }
+
+        function setupDate() {
+            updateDateDisplayText();
+        }
+
+        function openDatePicker() {
+            document.getElementById('hiddenDateInput').click();
+        }
+
+        // --- SOUND EFFECT (Programmatic) ---
+        function playSuccessSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1); // A5
+                gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } catch(e) { console.error(e); }
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById('view-' + tabId);
+            if(target) target.classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // --- 1. TASKS LOGIC ---
+        function renderCategories() {
+            const sel = document.getElementById('taskCategorySelect');
+            if(sel) sel.innerHTML = state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function promptNewCategory() {
+            const name = prompt("Enter new category name:");
+            if (name && !state.categories.includes(name)) {
+                state.categories.push(name);
+                saveData();
+                renderCategories();
+            }
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const catSelect = document.getElementById('taskCategorySelect');
+            const text = input.value.trim();
+            if (!text) {
+                input.focus();
+                return;
+            }
+
+            if (!state.tasks[selectedDate]) state.tasks[selectedDate] = [];
+
+            state.tasks[selectedDate].push({
+                id: Date.now(), 
+                text: text,
+                category: catSelect.value,
+                done: false,
+                migrated: false
+            });
+
+            input.value = '';
+            saveData();
+            renderTasks();
+            input.focus(); 
+        }
+
+        document.getElementById('taskInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addTask();
+            }
+        });
+
+        function renderTasks() {
+            const listContainer = document.getElementById('taskList');
+            if(!listContainer) return;
+            listContainer.innerHTML = '';
+            let tasks = state.tasks[selectedDate] || [];
+
+            // SORT LOGIC
+            tasks.sort((a, b) => {
+                const getPriority = (cat) => {
+                    const idx = CAT_ORDER.indexOf(cat);
+                    return idx === -1 ? 999 : idx;
+                };
+                const priorityA = getPriority(a.category);
+                const priorityB = getPriority(b.category);
+                if (priorityA !== priorityB) return priorityA - priorityB;
+                if (a.done !== b.done) return a.done ? 1 : -1;
+                return 0; 
+            });
+
+            let currentBox = null;
+            let currentCategory = '';
+            let tasksInCurrentBox = 0;
+
+            tasks.forEach((t) => {
+                if (t.category !== currentCategory) {
+                    const box = document.createElement('div');
+                    box.className = 'category-box';
+                    const header = document.createElement('div');
+                    header.className = 'category-header';
+                    const titleSpan = document.createElement('span');
+                    titleSpan.innerText = t.category;
+                    const countSpan = document.createElement('span');
+                    countSpan.className = 'task-count-badge';
+                    countSpan.id = `count-${t.category.replace(/\s+/g, '')}`;
+                    countSpan.innerText = '0';
+                    header.appendChild(titleSpan);
+                    header.appendChild(countSpan);
+                    box.appendChild(header);
+                    listContainer.appendChild(box);
+                    currentBox = box;
+                    currentCategory = t.category;
+                    tasksInCurrentBox = 0;
+                }
+
+                const li = document.createElement('li');
+                li.className = `task-item ${t.done ? 'done' : ''}`;
+                li.innerHTML = `
+                    <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})"></div>
+                    <div class="task-content">
+                        <div class="task-text" contenteditable="true" onblur="editTaskText(${t.id}, this.innerText)">${t.text}</div>
+                    </div>
+                    ${t.migrated && !t.done ? '<span class="migrated-tag">Moved</span>' : ''}
+                    <div class="task-actions">
+                        <button class="btn-icon" style="width:28px; height:28px; background:transparent;" onclick="deleteTask(${t.id})">✕</button>
+                    </div>
+                `;
+                if(currentBox) {
+                    currentBox.appendChild(li);
+                    tasksInCurrentBox++;
+                    const countBadge = currentBox.querySelector('.task-count-badge');
+                    if(countBadge) countBadge.innerText = tasksInCurrentBox;
+                }
+            });
+            
+            if(tasks.length === 0) {
+                listContainer.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px;">No tasks for this day.</div>';
+            }
+        }
+
+        function toggleTask(taskId) {
+            const task = state.tasks[selectedDate].find(t => t.id === taskId);
+            if (task) {
+                task.done = !task.done;
+                saveData();
+                renderTasks();
+                // Play sound only if marking DONE
+                if(task.done) playSuccessSound();
+            }
+        }
+
+        function editTaskText(taskId, newText) {
+            const task = state.tasks[selectedDate].find(t => t.id === taskId);
+            if (task) {
+                task.text = newText;
+                saveData();
+            }
+        }
+
+        function deleteTask(taskId) {
+            if(!confirm("Delete this task?")) return;
+            state.tasks[selectedDate] = state.tasks[selectedDate].filter(t => t.id !== taskId);
+            saveData();
+            renderTasks();
+        }
+
+        function checkDailyMigration() {
+            const today = new Date().toISOString().split('T')[0];
+            const last = state.lastLogin;
+            if (last !== today) {
+                const keys = Object.keys(state.tasks).sort();
+                const lastKey = keys[keys.length - 1];
+                
+                if (lastKey && lastKey !== today) {
+                    const oldTasks = state.tasks[lastKey] || [];
+                    const unfinished = oldTasks.filter(t => !t.done);
+                    
+                    if (unfinished.length > 0) {
+                        if (!state.tasks[today]) state.tasks[today] = [];
+                        unfinished.forEach(t => {
+                            state.tasks[today].push({...t, id: Date.now() + Math.random(), migrated: true});
+                        });
+                        showToast(`${unfinished.length} tasks moved to today!`);
+                    }
+                }
+                state.lastLogin = today;
+                saveData();
+            }
+        }
+
+        // --- 2. NOTES LOGIC ---
+        function renderNotesList() {
+            const container = document.getElementById('notesList');
+            if(!container) return;
+            container.innerHTML = '';
+            const sorted = [...state.notes].sort((a,b) => b.updated - a.updated);
+            sorted.forEach(note => {
+                const div = document.createElement('div');
+                div.className = 'note-card';
+                div.innerHTML = `
+                    <h3>${note.title || 'Untitled Note'}</h3>
+                    <p>${note.content.replace(/<[^>]*>?/gm, '') || 'No content'}</p>
+                    <button class="btn-icon note-delete-btn" onclick="deleteNote(${note.id}, event)">🗑</button>
+                `;
+                div.ondblclick = () => openNote(note.id);
+                div.onclick = () => { if(!event.target.classList.contains('note-delete-btn')) openNote(note.id); };
+                container.appendChild(div);
+            });
+        }
+
+        function createNewNote() {
+            const newNote = { id: Date.now(), title: '', content: '', updated: Date.now() };
+            state.notes.push(newNote);
+            saveData();
+            openNote(newNote.id);
+        }
+
+        function openNote(id) {
+            const note = state.notes.find(n => n.id === id);
+            if (!note) return;
+            currentNoteId = id;
+            document.getElementById('noteTitleInput').value = note.title;
+            document.getElementById('noteEditorContent').innerHTML = note.content;
+            document.getElementById('notesDashboard').style.display = 'none';
+            document.getElementById('notesEditor').classList.add('active');
+        }
+
+        function closeNote() {
+            currentNoteId = null;
+            document.getElementById('notesEditor').classList.remove('active');
+            document.getElementById('notesDashboard').style.display = 'flex';
+            renderNotesList();
+        }
+
+        document.getElementById('noteTitleInput').addEventListener('input', (e) => {
+            if (!currentNoteId) return;
+            const note = state.notes.find(n => n.id === currentNoteId);
+            note.title = e.target.value;
+            note.updated = Date.now();
+            saveData();
+        });
+
+        document.getElementById('noteEditorContent').addEventListener('input', (e) => {
+            if (!currentNoteId) return;
+            const note = state.notes.find(n => n.id === currentNoteId);
+            note.content = e.target.innerHTML;
+            note.updated = Date.now();
+            saveData();
+        });
+
+        function deleteNote(id, e) {
+            e.stopPropagation();
+            if(confirm("Delete this note?")) {
+                state.notes = state.notes.filter(n => n.id !== id);
+                saveData();
+                renderNotesList();
+            }
+        }
+
+        function formatDoc(cmd, val) {
+            document.execCommand(cmd, false, val);
+            document.getElementById('noteEditorContent').focus();
+        }
+
+        // --- 3. MUSIC LOGIC ---
+        function addSetlist() {
+            const colorIndex = state.setlists.length % COLOR_PALETTE.length;
+            state.setlists.push({ 
+                id: Date.now(), 
+                title: 'New Setlist', 
+                color: COLOR_PALETTE[colorIndex],
+                songs: [],
+                isOpen: true 
+            });
+            saveData();
+            renderMusic();
+        }
+
+        function editSetlistTitle(idx) {
+            const sl = state.setlists[idx];
+            const newName = prompt("Edit Setlist Title:", sl.title);
+            if(newName && newName.trim() !== "") {
+                sl.title = newName;
+                saveData();
+                renderMusic();
+            }
+        }
+
+        function renderMusic() {
+            const container = document.getElementById('musicContainer');
+            if(!container) return;
+            container.innerHTML = '';
+            state.setlists.forEach((sl, slIdx) => {
+                const card = document.createElement('div');
+                card.className = `setlist-card ${sl.isOpen ? 'open' : ''}`;
+                card.style.borderLeftColor = sl.color;
+                let songsHtml = '';
+                sl.songs.forEach((song, sIdx) => {
+                    songsHtml += `
+                        <div class="song-item">
+                            <div class="song-left" onclick="openLyrics(${slIdx}, ${sIdx})">
+                                <span style="color:${sl.color}">♪</span>
+                                <span contenteditable="true" class="song-title-text" 
+                                    onblur="saveSongTitle(${slIdx}, ${sIdx}, this.innerText)"
+                                    onclick="event.stopPropagation()"
+                                >${song.title}</span>
+                            </div>
+                            <div class="song-controls">
+                                <button class="btn-icon btn-sm" style="color:var(--danger)" onclick="deleteSong(${slIdx}, ${sIdx}, event)" title="Delete Song">✕</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                card.innerHTML = `
+                    <div class="setlist-header" onclick="toggleSetlist(${slIdx})">
+                        <div class="setlist-title-container">
+                            <div class="setlist-title">${sl.title}</div>
+                            <span class="edit-setlist-icon" onclick="editSetlistTitle(${slIdx}); event.stopPropagation()" title="Edit Title">✎</span>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:center;" onclick="event.stopPropagation()">
+                            <button class="btn-icon" style="color:var(--danger)" onclick="deleteSetlist(${slIdx}, event)">✕</button>
+                            <svg class="chevron" width="20" height="20" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+                        </div>
+                    </div>
+                    <div class="song-list-container">
+                        <div>${songsHtml}</div>
+                        <div class="song-list-controls">
+                            <input type="text" placeholder="New Song Name" id="newSongInput-${slIdx}" style="margin:0; font-size:0.9rem;">
+                            <button class="btn-primary" onclick="addSong(${slIdx})">Add</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            state.setlists.forEach((sl, slIdx) => {
+                const input = document.getElementById(`newSongInput-${slIdx}`);
+                if(input) {
+                    input.onkeydown = (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addSong(slIdx);
+                        }
+                    };
+                }
+            });
+        }
+
+        function toggleSetlist(idx) {
+            state.setlists[idx].isOpen = !state.setlists[idx].isOpen;
+            saveData();
+            renderMusic();
+        }
+
+        function deleteSetlist(idx, e) {
+            e.stopPropagation();
+            if(confirm("Delete this setlist?")) {
+                state.setlists.splice(idx, 1);
+                saveData();
+                renderMusic();
+            }
+        }
+
+        function addSong(setlistIdx) {
+            const input = document.getElementById(`newSongInput-${setlistIdx}`);
+            const title = input.value.trim();
+            if (!title) return;
+            state.setlists[setlistIdx].songs.push({ title: title, lyrics: '' });
+            input.value = '';
+            saveData();
+            renderMusic();
+        }
+
+        function saveSongTitle(slIdx, sIdx, newText) {
+            if(!newText.trim()) { renderMusic(); return; }
+            state.setlists[slIdx].songs[sIdx].title = newText;
+            saveData();
+        }
+
+        function deleteSong(slIdx, sIdx, e) {
+            e.stopPropagation();
+            if(confirm("Delete this song?")) {
+                state.setlists[slIdx].songs.splice(sIdx, 1);
+                saveData();
+                renderMusic();
+            }
+        }
+
+        function openLyrics(slIdx, sIdx) {
+            if(document.activeElement.isContentEditable) return;
+            currentSongRef = { slIdx, sIdx };
+            const song = state.setlists[slIdx].songs[sIdx];
+            document.getElementById('lyricsTitleDisplay').innerText = song.title;
+            document.getElementById('lyricsTextarea').value = song.lyrics;
+            document.getElementById('lyricsModal').style.display = 'flex';
+        }
+
+        function closeLyrics() {
+            saveLyricsFromModal();
+            document.getElementById('lyricsModal').style.display = 'none';
+            currentSongRef = null;
+        }
+
+        function saveLyricsFromModal() {
+            if (!currentSongRef) return;
+            const { slIdx, sIdx } = currentSongRef;
+            const text = document.getElementById('lyricsTextarea').value;
+            state.setlists[slIdx].songs[sIdx].lyrics = text;
+            saveData();
+        }
+
+        function scrollLyrics(dir) {
+            const body = document.querySelector('.lyrics-body');
+            if (dir === 'top') body.scrollTop = 0;
+            else body.scrollTop = body.scrollHeight;
+        }
+
+        // --- 4. EVENTS LOGIC ---
+        function addEvent() {
+            const title = document.getElementById('eventTitle').value;
+            const date = document.getElementById('eventDate').value;
+            const desc = document.getElementById('eventDesc').value;
+            if (!title) return;
+            state.events.push({ id: Date.now(), title, date, desc, isOpen: false });
+            saveData();
+            renderEvents();
+            document.getElementById('eventTitle').value = '';
+            document.getElementById('eventDesc').value = '';
+        }
+
+        function renderEvents() {
+            const list = document.getElementById('eventsList');
+            if(!list) return;
+            list.innerHTML = '';
+            state.events.forEach(ev => {
+                const div = document.createElement('div');
+                div.className = `event-item ${ev.isOpen ? 'open' : ''}`;
+                const eventDate = new Date(ev.date);
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                eventDate.setHours(0,0,0,0);
+                const diffTime = eventDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const isUrgent = (diffDays >= 0 && diffDays <= 2);
+                div.innerHTML = `
+                    <div class="event-header" onclick="toggleEvent(${ev.id})">
+                        <div class="event-main-info">
+                            <h3>${ev.title}</h3>
+                            <div class="event-date">${ev.date || 'No Date Set'}</div>
+                        </div>
+                        <div style="display:flex; align-items:center;">
+                            <button class="btn-icon btn-sm" style="color:var(--danger); margin-right:10px;" onclick="deleteEvent(${ev.id}, event)">🗑</button>
+                            <svg class="chevron-small" width="20" height="20" viewBox="0 0 24 24" style="transition:transform 0.3s"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+                        </div>
+                    </div>
+                    <div class="event-details">
+                        <p style="margin-top:0; color:#555;">${ev.desc || 'No details provided.'}</p>
+                        ${isUrgent ? `<div style="margin-top:10px; color:var(--danger); font-weight:bold; font-size:0.8rem;">⚠ URGENT EVENT</div>` : ''}
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function toggleEvent(id) {
+            const ev = state.events.find(e => e.id === id);
+            if(ev) {
+                ev.isOpen = !ev.isOpen;
+                saveData();
+                renderEvents();
+            }
+        }
+
+        function deleteEvent(id, e) {
+            e.stopPropagation();
+            if(confirm("Delete this event?")) {
+                state.events = state.events.filter(e => e.id !== id);
+                saveData();
+                renderEvents();
+            }
+        }
+
+        // --- NOTIFICATION BELL LOGIC ---
+        function startReminderChecker() {
+            checkReminders();
+            setInterval(checkReminders, 600000); 
+        }
+
+        function checkReminders() {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            urgentEvent = null; 
+            state.events.forEach(ev => {
+                if(ev.date) {
+                    const eventDate = new Date(ev.date);
+                    eventDate.setHours(0,0,0,0);
+                    const diffTime = eventDate - today;
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                    if(diffDays >= 0 && diffDays <= 2) {
+                        urgentEvent = ev; 
+                    }
+                }
+            });
+            const bell = document.getElementById('notifBell');
+            if(bell) {
+                if(urgentEvent) {
+                    bell.classList.add('has-alert');
+                    if(navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                    showToast(`Urgent: ${urgentEvent.title} is coming up!`);
+                } else {
+                    bell.classList.remove('has-alert');
+                }
+            }
+        }
+
+        function triggerUrgentReminder() {
+            if(urgentEvent) {
+                showToast(`Event: ${urgentEvent.title}\nDate: ${urgentEvent.date}\nDetails: ${urgentEvent.desc}`);
+            } else {
+                showToast("No urgent events right now.");
+            }
+        }
+
+        // --- 5. SETTINGS LOGIC ---
+        function setupThemePicker() {
+            const container = document.getElementById('themeOptions');
+            if(!container) return;
+            container.innerHTML = '';
+            COLOR_PALETTE.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'theme-circle';
+                div.style.backgroundColor = c;
+                div.onclick = () => {
+                    state.settings.primaryColor = c;
+                    saveData();
+                    applyTheme();
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function applyTheme() {
+            const root = document.documentElement;
+            root.style.setProperty('--primary', state.settings.primaryColor);
+            root.style.setProperty('--primary-dark', adjustColor(state.settings.primaryColor, -20));
+            root.style.setProperty('--font-main', state.settings.fontFamily);
+        }
+
+        function changeFont(font) {
+            state.settings.fontFamily = font;
+            saveData();
+            applyTheme();
+        }
+
+        function adjustColor(color, amount) { return color; }
+
+        // --- SYNC & EXPORT ---
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", "mudahub_backup.json");
+            dlAnchorElem.click();
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    state = JSON.parse(e.target.result);
+                    saveData();
+                    location.reload();
+                } catch(err) { alert("Invalid file"); }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetData() {
+            if(confirm("RESET EVERYTHING? This cannot be undone.")) {
+                localStorage.removeItem(APP_KEY);
+                location.reload();
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; 
+            t.style.whiteSpace = "pre-wrap";
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
